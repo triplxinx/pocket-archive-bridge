@@ -6,6 +6,7 @@ import java.io.*;
 import java.util.*;
 import fi.iki.elonen.NanoHTTPD;
 public class HostService extends Service {
+ static volatile boolean running=false;
  NanoHTTPD server;
  public IBinder onBind(Intent i){return null;}
  public int onStartCommand(Intent i,int f,int id){
@@ -51,9 +52,9 @@ public class HostService extends Service {
  void index(File f,File root,org.json.JSONArray a,int depth)throws Exception{if(depth>8||a.length()>=2000||f.getName().startsWith(".")||!f.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))return;String n=f.getName().toLowerCase(Locale.ROOT);if(Arrays.asList("private","drafts","credentials","secrets","config","revisions").contains(n))return;if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children){if(a.length()>=2000)break;index(child,root,a,depth+1);}return;}if(!n.matches(".*\\.(jpg|jpeg|png|webp|gif|avif|pdf|txt|mp4|webm|mp3|wav)$"))return;String rel=f.getCanonicalPath().substring(root.getCanonicalPath().length()+1);org.json.JSONObject o=new org.json.JSONObject();o.put("name",f.getName());o.put("url","/"+android.net.Uri.encode(rel,"/"));o.put("modified",f.lastModified());a.put(o);}
  Response denied(){return newFixedLengthResponse(Response.Status.FORBIDDEN,"text/plain","Not public");}
  };
- try{server.start(5000,false);}catch(IOException e){stopSelf();}
+ try{server.start(5000,false);running=true;android.service.quicksettings.TileService.requestListeningState(this,new ComponentName(this,HostingTile.class));}catch(IOException e){stopSelf();}
  return START_NOT_STICKY;
  }
  static byte[] readStream(InputStream in)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toByteArray();}
- public void onDestroy(){if(server!=null)server.stop();super.onDestroy();}
+ public void onDestroy(){running=false;android.service.quicksettings.TileService.requestListeningState(this,new ComponentName(this,HostingTile.class));if(server!=null)server.stop();super.onDestroy();}
 }
