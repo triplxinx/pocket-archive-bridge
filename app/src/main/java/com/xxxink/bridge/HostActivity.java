@@ -13,6 +13,7 @@ public class HostActivity extends Activity {
  button(l,"Import Webspace ZIP",()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,1);});
  button(l,"Start hosting",()->startForegroundService(new Intent(this,HostService.class)));
  button(l,"Stop hosting",()->stopService(new Intent(this,HostService.class)));
+ button(l,"Website widgets",()->WidgetRegistry.show(this));
  button(l,"Help",()->new AlertDialog.Builder(this).setMessage("Only imported public website files are served. PHP is not executed. Keep the phone online. A separate authenticated tunnel must connect your domain to port 8080.").setPositiveButton("OK",null).show());
  if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},2);
  }
