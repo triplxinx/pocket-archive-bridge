@@ -21,7 +21,7 @@ public class HostService extends Service {
  public Response serve(IHTTPSession s){
  try{
  if(s.getMethod()!=Method.GET&&s.getMethod()!=Method.HEAD)return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED,"text/plain","Read only");
- String uri=s.getUri();if(uri==null||uri.contains("\\")||uri.contains("\u0000"))return denied();
+ String uri=s.getUri();if("/_pocket/widgets.json".equals(uri)){Response config=newFixedLengthResponse(Response.Status.OK,"application/json",WidgetRegistry.config(HostService.this));config.addHeader("Cache-Control","no-store");return config;}if(uri==null||uri.contains("\\")||uri.contains("\u0000"))return denied();
  File file=new File(root,uri.replaceFirst("^/+","")).getCanonicalFile();
  if(file.isDirectory()){file=new File(file,"index.html").getCanonicalFile();if(!file.isFile()&&uri.equals("/"))file=new File(root,"studio/index.html").getCanonicalFile();}
  if(!file.getPath().startsWith(root.getCanonicalPath()+File.separator))return denied();
