@@ -23,6 +23,10 @@ public class HostService extends Service {
  try{
  if(s.getMethod()!=Method.GET&&s.getMethod()!=Method.HEAD)return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED,"text/plain","Read only");
  String uri=s.getUri();
+ if(uri==null||uri.indexOf(0)>=0||uri.indexOf(92)>=0)return denied();
+ String normalized=uri.toLowerCase(Locale.ROOT);
+ if(normalized.equals("/studio")||normalized.startsWith("/studio/")||normalized.equals("/legacy.json")||normalized.startsWith("/license")||normalized.startsWith("/api/"))return denied();
+ 
  if("/".equals(uri)||"/index.php".equals(uri)){
  Map<String,String> q=s.getParms();String action=q.get("action");String page=q.get("page");
  if(q.containsKey("license")||"admin".equals(page)||"studio-session".equals(action))return newFixedLengthResponse(Response.Status.FORBIDDEN,"text/plain","Use native administration. Private licensing is not configured.");
@@ -41,9 +45,11 @@ public class HostService extends Service {
  if(file.isDirectory()){file=new File(file,"index.html").getCanonicalFile();if(!file.isFile()&&uri.equals("/"))file=new File(root,"studio/index.html").getCanonicalFile();}
  if(!file.getPath().startsWith(root.getCanonicalPath()+File.separator))return denied();
  String relative=file.getPath().substring(root.getCanonicalPath().length()+1);
+ if(relative.toLowerCase(Locale.ROOT).startsWith("studio/"))return denied();
  for(String part:relative.split("/"))if(part.startsWith(".")||Arrays.asList("private","drafts","credentials","secrets","config","revisions").contains(part.toLowerCase(Locale.ROOT)))return denied();
  String name=file.getName().toLowerCase(Locale.ROOT);
- if(!name.matches(".*\\.(html|htm|css|js|json|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|pdf|mp4|webm|mp3|wav|txt|avif)$"))return denied();
+ if(!name.matches(".*\\.(html|htm|css|js|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|pdf|mp4|webm|mp3|wav|txt|avif)$"))return denied();
+ if(name.endsWith(".json")||name.endsWith(".ini")||name.endsWith(".php"))return denied();
  if(!file.isFile())return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found");
  if((relative.equals("index.html")||relative.equals("studio/index.html"))&&file.length()<4194304){String html=new String(java.nio.file.Files.readAllBytes(file.toPath()),java.nio.charset.StandardCharsets.UTF_8);String tag="<script src=\"/_pocket/widgets.js\" defer></script>";int at=html.toLowerCase(Locale.ROOT).lastIndexOf("</body>");html=at<0?html+tag:html.substring(0,at)+tag+html.substring(at);return newFixedLengthResponse(Response.Status.OK,"text/html; charset=utf-8",html);}
  String mime=NanoHTTPD.getMimeTypeForFile(name);
